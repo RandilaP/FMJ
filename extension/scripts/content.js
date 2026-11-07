@@ -1,46 +1,30 @@
-function renderReadingTime(article) {
-  // If we weren't provided an article, we don't need to render anything.
-  if (!article) {
-    return;
-  }
-
-  const text = article.textContent;
-  const wordMatchRegExp = /[^\s]+/g; // Regular expression
-  const words = text.matchAll(wordMatchRegExp);
-  // matchAll returns an iterator, convert to array to get word count
-  const wordCount = [...words].length;
-  const readingTime = Math.round(wordCount / 200);
-  const badge = document.createElement("p");
-  // Use the same styling as the publish information in an article's header
-  badge.classList.add("color-secondary-text", "type--caption");
-  badge.textContent = `⏱️ ${readingTime} min reading time niggers`;
-
-  // Support for API reference docs
-  const heading = article.querySelector("h1");
-  // Support for article docs with date
-  const date = article.querySelector("time")?.parentNode;
-
-  (date ?? heading).insertAdjacentElement("afterend", badge);
-}
-
-renderReadingTime(document.querySelector("article"));
-
-const observer = new MutationObserver((mutations) => {
-  for (const mutation of mutations) {
-    // If a new article was added.
-    for (const node of mutation.addedNodes) {
-      if (node instanceof Element && node.tagName === 'ARTICLE') {
-        // Render the reading time for this particular article.
-        renderReadingTime(node);
-      }
+// This code runs inside the webpage, so it can read the page's HTML.
+// The popup cannot read the webpage directly; it asks this script for the links.
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    // Ignore messages that are intended for a different feature.
+    if (message.type !== 'extractLinks') {
+        return;
     }
-  }
-});
 
-// https://developer.chrome.com/ is a SPA (Single Page Application) so can
-// update the address bar and render new content without reloading. Our content
-// script won't be reinjected when this happens, so we need to watch for
-// changes to the content.
-observer.observe(document.querySelector('devsite-content'), {
-  childList: true
+    // querySelectorAll finds every anchor (<a>) that has an href attribute.
+    // Array.from converts the result into a normal JavaScript array.
+    const links = Array.from(document.querySelectorAll('a[href]'))
+        .filter(link => {
+            // includes() checks whether this text appears anywhere in the URL.
+            // This allows paths, query parameters, and fragments after the domain.
+            //remove google.com links and any other links that are not greenhouse job links
+            return (
+                link.href.includes('job-boards.greenhouse.io')
+                || link.href.includes('boards.greenhouse.io')
+            ) && !link.href.includes('google.com');
+        })
+        .map(link => ({
+            // textContent is the text the user sees inside the link.
+            // Use the URL when the link has no visible text.
+            href: link.href,
+            text: link.textContent.trim() || link.href
+        }));
+
+    // Send the filtered links back to the popup.
+    sendResponse({ links });
 });

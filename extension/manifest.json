@@ -7,12 +7,15 @@
     "default_popup": "popup/popup.html",
     "default_icon": "logo.png"
   },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "content_scripts": [
     {
       "js": ["scripts/content.js"],
       "matches": [
-        "https://developer.chrome.com/docs/extensions/*",
-        "https://developer.chrome.com/docs/webstore/*"
+        "<all_urls>"
       ]
     }
   ]
