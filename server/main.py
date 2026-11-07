@@ -10,6 +10,14 @@ class Job(SQLModel, table=True):
     link: str
 
 
+class Company(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    tag: str = Field(index=True)
+    name: str
+    baseurl: str = Field(index=True, unique=True)
+    content: str | None = None
+
+
 sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 
@@ -47,4 +55,14 @@ def create_jobs(links: list[str], session: SessionDependency):
     for job in jobs:
         session.refresh(job)
     return jobs
+
+@app.get("/jobs/", response_model=list[Job])
+def read_jobs(session: SessionDependency):
+    jobs = session.query(Job).all()
+    return jobs
+
+@app.get("/companies/", response_model=list[Company])
+def read_companies(session: SessionDependency):
+    companies = session.query(Company).all()
+    return companies
 
