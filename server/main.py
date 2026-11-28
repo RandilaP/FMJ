@@ -17,6 +17,15 @@ class Company(SQLModel, table=True):
     baseurl: str = Field(index=True, unique=True)
     content: str | None = None
 
+class JobBoard(SQLModel, table=True):
+    __tablename__ = "job_board"
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id")
+    greenhouse_id: int = Field(index=True, unique=True)
+    title: str
+    absolute_url: str
+    location: str | None = None
+
 
 sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
@@ -65,4 +74,9 @@ def read_jobs(session: SessionDependency):
 def read_companies(session: SessionDependency):
     companies = session.query(Company).all()
     return companies
+
+@app.get("/job_boards/", response_model=list[JobBoard])
+def read_job_boards(session: SessionDependency):
+    job_boards = session.query(JobBoard).all()
+    return job_boards
 
